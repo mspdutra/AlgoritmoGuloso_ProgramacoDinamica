@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ações: DP e guloso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, aula: claro, direto, para projetor
+   IDEA um terminal de cotações: gráfico de preço, verde quando sobe, vermelho quando cai
+   PICTURE o gráfico de preços grande, com as altas do guloso em verde e as operações da DP sobrepostas
+   COLOUR branco, tinta quase preta, verde de alta, vermelho de queda, azul para a DP
+   TYPE Figtree 800 nos títulos, Figtree no texto
+   LAYOUT título e entrada no topo, gráfico em largura total, controles, DP e guloso lado a lado, faixa da prova; no celular tudo empilhado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e9edf2);--soft:light-dark(#5b6470,#9aa4b1);--line:light-dark(#e3e6ea,#262b33);--panel:light-dark(#f5f7f9,#161a21);--up:light-dark(#00924f,#2fd083);--upbg:light-dark(#e3f6ec,#0f2a1d);--down:light-dark(#d4372c,#ff6b5e);--dp:light-dark(#0a5cff,#6f9bff);--dpbg:light-dark(#e8efff,#141f38)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+p{margin:0 0 10px}
+.sub{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top label{font-weight:500}
+input[type=text]{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);flex:1 1 260px;max-width:420px}
+button{font:inherit;font-weight:500;height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--dp);outline-offset:2px}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip{height:36px;padding:0 12px;font-size:14px;border-radius:18px}
+.err{color:var(--down);font-size:14px;min-height:20px;margin:4px 0 0}
+.fig{position:relative;height:clamp(260px,38vw,400px);margin-top:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Figtree,system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--soft);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.day{margin-left:auto;font-weight:700;font-size:18px;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;margin-bottom:8px}
+.t-dp{background:var(--dpbg);color:var(--dp)}
+.t-g{background:var(--upbg);color:var(--up)}
+.say{min-height:110px;font-size:16px}
+.say b{font-weight:700}
+.scroll{overflow-x:auto;max-height:300px;overflow-y:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--soft);font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.cur td{background:var(--dpbg);font-weight:700}
+tr.curg td{background:var(--upbg);font-weight:700}
+.pos{color:var(--up);font-weight:700}
+.neg{color:var(--soft)}
+.big{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.big div{flex:1 1 140px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.big span{display:block;font-size:13px;color:var(--soft)}
+.big strong{font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.1}
+.proof{background:var(--ink);color:var(--bg)}
+.proof .card{background:color-mix(in srgb,var(--bg) 8%,var(--ink));border-color:color-mix(in srgb,var(--bg) 20%,var(--ink));color:var(--bg)}
+.proof .sub{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.eq{font-size:clamp(17px,2vw,20px);font-weight:700;margin:6px 0}
+.ok{display:inline-block;margin-left:8px;padding:0 10px;border-radius:12px;background:var(--up);color:var(--bg);font-size:14px}
+.pcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:14px}
+.steps{margin:0;padding-left:20px}
+.steps li{margin-bottom:8px}
+.small{font-size:14px}
+@media(max-width:760px){.cols,.pcols{grid-template-columns:minmax(0,1fr)}.day{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>Compra e venda de ações: programação dinâmica × guloso</h1>
+<p class="sub">Dada a lista de preços de uma ação, qual é o maior lucro possível comprando e vendendo quantas vezes quiser, com no máximo uma ação por vez? Avance dia a dia e veja os dois algoritmos chegarem ao mesmo número.</p>
+<div class="top">
+<label for="pr">Preços</label>
+<input id="pr" type="text" value="7, 1, 5, 3, 6, 4" autocomplete="off">
+<button id="ld" class="main">Carregar</button>
+</div>
+<p class="err" id="er"></p>
+<div class="top" style="margin-top:4px">
+<button class="chip" data-p="7,1,5,3,6,4">Exemplo da aula</button>
+<button class="chip" data-p="3,8,2,9,4,10,1,6">Sobe e desce</button>
+<button class="chip" data-p="1,2,3,4,5,6">Só sobe</button>
+<button class="chip" data-p="9,7,5,3,1">Só cai</button>
+<button class="chip" id="rnd">Aleatório</button>
+</div>
+<div class="fig" id="fig"><svg id="chart" role="img" aria-label="Gráfico dos preços por dia"></svg></div>
+<div class="legend">
+<span><i style="background:var(--up)"></i>alta somada pelo guloso</span>
+<span><i style="background:var(--down)"></i>queda (ignorada)</span>
+<span><i style="background:var(--dp);opacity:.35;height:10px"></i>período com ação na mão, escolhido pela DP (aparece no fim)</span>
+</div>
+<div class="ctrl">
+<button id="bk" aria-label="Dia anterior">◀ Anterior</button>
+<button id="nx" class="main">Próximo dia ▶</button>
+<button id="pl">Reproduzir</button>
+<button id="en">Ir para o fim</button>
+<button id="rs">Recomeçar</button>
+<span class="day" id="dl"></span>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap cols">
+<div class="card">
+<span class="tag t-dp">Programação dinâmica</span>
+<h2>Guarda dois cenários por dia</h2>
+<div class="say" id="sdp"></div>
+<div class="scroll"><table><thead><tr><th>Dia</th><th>Preço</th><th>Sem ação</th><th>Com ação</th></tr></thead><tbody id="tdp"></tbody></table></div>
+</div>
+<div class="card">
+<span class="tag t-g">Guloso</span>
+<h2>Soma toda alta de um dia para o outro</h2>
+<div class="say" id="sg"></div>
+<div class="scroll"><table><thead><tr><th>Dia</th><th>Variação</th><th>Somou</th><th>Lucro</th></tr></thead><tbody id="tg"></tbody></table></div>
+</div>
+</div>
+<div class="wrap big">
+<div><span>Lucro da DP até agora (sem ação)</span><strong id="bd" style="color:var(--dp)">0</strong></div>
+<div><span>Lucro do guloso até agora</span><strong id="bg" style="color:var(--up)">0</strong></div>
+<div><span>Complexidade</span><strong>O(n) × O(n)</strong></div>
+</div>
+</section>
+
+<section class="band proof">
+<div class="wrap">
+<h2 style="font-size:clamp(24px,3vw,32px)">Por que os dois dão o mesmo resultado</h2>
+<p class="sub">Em todo dia, as duas anotações da DP podem ser escritas usando só o lucro do guloso. Confira no dia atual:</p>
+<div class="card" id="inv"></div>
+<div class="pcols">
+<div>
+<h2>A ideia</h2>
+<p>Uma subida longa é a soma das subidas pequenas: ir de 1 a 5 rende o mesmo que 1→3 mais 3→5. Comprar no fundo de um vale e vender no topo é o mesmo que somar cada alta diária no caminho. As quedas nunca entram, porque quem está sem ação não perde nada quando o preço cai.</p>
+<p>No gráfico, depois do último dia, cada faixa azul da DP cobre exatamente um trecho de setas verdes do guloso.</p>
+</div>
+<div>
+<h2>A prova (por indução)</h2>
+<ol class="steps small">
+<li>Dia 1: sem ação = 0 = guloso. Com ação = −preço = guloso − preço.</li>
+<li>Suponha que vale no dia anterior. Sem ação hoje = maior entre G e G − ontem + hoje = G + max(0, hoje − ontem), que é o novo lucro do guloso.</li>
+<li>Com ação hoje = maior entre G − ontem e G − hoje = G − min(ontem, hoje), que é o novo lucro do guloso menos o preço de hoje.</li>
+<li>Então no último dia: resposta da DP = sem ação = lucro do guloso.</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let P=[],S=[],C=[],G=[],step=0,timer=null,trades=[];
+const f=x=>x<0?'−'+Math.abs(x):String(x);
+
+function compute(){
+  S=[0];C=[-P[0]];G=[0];
+  for(let i=1;i<P.length;i++){
+    S[i]=Math.max(S[i-1],C[i-1]+P[i]);
+    C[i]=Math.max(C[i-1],S[i-1]-P[i]);
+    G[i]=G[i-1]+Math.max(0,P[i]-P[i-1]);
+  }
+  trades=[];let st=0,sell=-1;
+  for(let i=P.length-1;i>=1;i--){
+    if(st===0){if(S[i]>S[i-1]&&S[i]===C[i-1]+P[i]){st=1;sell=i}}
+    else{if(C[i]>C[i-1]&&C[i]===S[i-1]-P[i]){trades.push([i,sell]);st=0}}
+  }
+  if(st===1)trades.push([0,sell]);
+  trades.reverse();
+}
+
+function load(str){
+  const v=str.split(/[,;\s]+/).filter(x=>x!=='');
+  const n=v.map(Number);
+  if(n.length<2||n.length>40||n.some(x=>!Number.isFinite(x)||x<0)){
+    $('er').textContent='Digite de 2 a 40 números positivos separados por vírgula.';return;
+  }
+  $('er').textContent='';$('pr').value=n.join(', ');
+  P=n;compute();stop();step=0;render();
+}
+
+function draw(){
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight,n=P.length;
+  if(!W||!n)return;
+  const L=W<520?30:44,R=16,T=28,B=34;
+  const mn=Math.min(...P),mx=Math.max(...P),pad=(mx-mn||1)*0.12;
+  const lo=Math.max(0,mn-pad),hi=mx+pad;
+  const x=i=>L+(n===1?0:i*(W-L-R)/(n-1));
+  const y=p=>T+(hi-p)/(hi-lo)*(H-T-B);
+  let h='';
+  const ticks=4;
+  for(let k=0;k<=ticks;k++){
+    const v=lo+(hi-lo)*k/ticks,yy=y(v);
+    h+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;
+    h+=`<text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="13" fill="var(--soft)">${Math.round(v*10)/10}</text>`;
+  }
+  const done=step===n-1;
+  if(done)for(const [a,b] of trades){
+    h+=`<rect x="${x(a)}" y="${T-6}" width="${x(b)-x(a)}" height="${H-T-B+6}" fill="var(--dp)" opacity=".13" rx="4"/>`;
+  }
+  for(let i=1;i<n;i++){
+    const up=P[i]>P[i-1],seen=i<=step;
+    const col=!seen?'var(--line)':up?'var(--up)':'var(--down)';
+    const w=seen&&up?5:2.5;
+    h+=`<line x1="${x(i-1)}" y1="${y(P[i-1])}" x2="${x(i)}" y2="${y(P[i])}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${seen?'':'stroke-dasharray="5 6"'}/>`;
+    if(seen&&up&&(W-L-R)/(n-1)>46){
+      const mx2=(x(i-1)+x(i))/2,my=(y(P[i-1])+y(P[i]))/2;
+      h+=`<text x="${mx2+8}" y="${my}" font-size="14" font-weight="700" fill="var(--up)">+${Math.round((P[i]-P[i-1])*100)/100}</text>`;
+    }
+  }
+  const showLab=(W-L-R)/Math.max(1,n-1)>26;
+  for(let i=0;i<n;i++){
+    const seen=i<=step,cur=i===step;
+    h+=`<circle cx="${x(i)}" cy="${y(P[i])}" r="${cur?8:5}" fill="${seen?'var(--ink)':'var(--bg)'}" stroke="${cur?'var(--dp)':'var(--ink)'}" stroke-width="${cur?3:1.5}"/>`;
+    if(showLab&&seen)h+=`<text x="${x(i)}" y="${y(P[i])-14}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">${P[i]}</text>`;
+    if(showLab||i%2===0)h+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="13" fill="${cur?'var(--dp)':'var(--soft)'}" font-weight="${cur?700:400}">${W<520?i+1:'dia '+(i+1)}</text>`;
+  }
+  if(done)for(const [a,b] of trades){
+    h+=`<text x="${x(a)}" y="${y(P[a])+26}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--dp)">compra</text>`;
+    h+=`<text x="${x(b)}" y="${y(P[b])-30}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--dp)">vende</text>`;
+  }
+  s.innerHTML=h;
+}
+const ro=new ResizeObserver(draw);ro.observe($('fig'));
+
+function sayDP(i){
+  if(i===0)return `<b>Dia 1, preço ${P[0]}.</b><br>Sem ação: não fez nada, lucro <b>0</b>.<br>Com ação: a única forma é comprar hoje, então <b>${f(-P[0])}</b>.`;
+  const sv=C[i-1]+P[i],cp=S[i-1]-P[i];
+  return `<b>Dia ${i+1}, preço ${P[i]}.</b><br>`+
+  `Sem ação: ficar parado (${f(S[i-1])}) ou vender hoje (${f(C[i-1])} + ${P[i]} = ${f(sv)}). Fica com <b>${f(S[i])}</b>${sv>S[i-1]?', vendendo':', parado'}.<br>`+
+  `Com ação: manter (${f(C[i-1])}) ou comprar hoje (${f(S[i-1])} − ${P[i]} = ${f(cp)}). Fica com <b>${f(C[i])}</b>${cp>C[i-1]?', comprando':', mantendo'}.`+
+  (i===P.length-1?`<br><b>Resposta: sem ação no último dia = ${f(S[i])}.</b>`:'');
+}
+function sayG(i){
+  if(i===0)return `<b>Dia 1, preço ${P[0]}.</b><br>Ainda não há dia anterior para comparar. Lucro <b>0</b>.`;
+  const d=P[i]-P[i-1];
+  return `<b>Dia ${i+1}: de ${P[i-1]} para ${P[i]}.</b><br>`+
+  (d>0?`Subiu ${d}. É como comprar ontem e vender hoje: soma ${d} e o lucro vai para <b>${f(G[i])}</b>.`
+      :`${d<0?'Caiu '+(-d):'Ficou igual'}. Não vale operar, ignora. Lucro continua <b>${f(G[i])}</b>.`)+
+  (i===P.length-1?`<br><b>Resposta: ${f(G[i])}.</b>`:'');
+}
+
+function render(){
+  const n=P.length;
+  $('dl').textContent=`Dia ${step+1} de ${n}`;
+  $('sdp').innerHTML=sayDP(step);$('sg').innerHTML=sayG(step);
+  let a='',b='';
+  for(let i=0;i<=step;i++){
+    a+=`<tr class="${i===step?'cur':''}"><td>${i+1}</td><td>${P[i]}</td><td>${f(S[i])}</td><td>${f(C[i])}</td></tr>`;
+    const d=i?P[i]-P[i-1]:null;
+    b+=`<tr class="${i===step?'curg':''}"><td>${i+1}</td><td>${d===null?'–':(d>0?'+':'')+f(d)}</td><td class="${d>0?'pos':'neg'}">${d>0?'+'+d:'0'}</td><td>${f(G[i])}</td></tr>`;
+  }
+  $('tdp').innerHTML=a;$('tg').innerHTML=b;
+  for(const id of ['tdp','tg']){const r=$(id).lastElementChild;if(r)r.scrollIntoView({block:'nearest'})}
+  $('bd').textContent=f(S[step]);$('bg').textContent=f(G[step]);
+  const okS=S[step]===G[step],okC=C[step]===G[step]-P[step];
+  $('inv').innerHTML=`<div class="eq">Sem ação (DP) = ${f(S[step])} &nbsp;=&nbsp; lucro do guloso = ${f(G[step])}<span class="ok">${okS?'igual':'diferente'}</span></div>`+
+  `<div class="eq">Com ação (DP) = ${f(C[step])} &nbsp;=&nbsp; guloso − preço de hoje = ${f(G[step])} − ${P[step]} = ${f(G[step]-P[step])}<span class="ok">${okC?'igual':'diferente'}</span></div>`;
+  $('nx').textContent=step===n-1?'Recomeçar ↺':'Próximo dia ▶';
+  $('bk').disabled=false;
+  draw();
+}
+
+function next(){if(step<P.length-1){step++;render()}else{step=0;render()}}
+function stop(){clearInterval(timer);timer=null;$('pl').textContent='Reproduzir'}
+$('nx').onclick=()=>{stop();next()};
+$('bk').onclick=()=>{stop();if(step>0){step--;render()}};
+$('en').onclick=()=>{stop();step=P.length-1;render()};
+$('rs').onclick=()=>{stop();step=0;render()};
+$('pl').onclick=()=>{
+  if(timer){stop();return}
+  if(step===P.length-1){step=0;render()}
+  $('pl').textContent='Pausar';
+  timer=setInterval(()=>{if(step>=P.length-1){stop();return}step++;render()},1400);
+};
+$('ld').onclick=()=>load($('pr').value);
+$('pr').addEventListener('keydown',e=>{if(e.key==='Enter')load($('pr').value)});
+$('pr').addEventListener('input',()=>{$('er').textContent=''});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>load(b.dataset.p));
+$('rnd').onclick=()=>{const n=8+Math.floor(Math.random()*5);load(Array.from({length:n},()=>1+Math.floor(Math.random()*15)).join(','))};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();next()}
+  else if(e.key==='ArrowLeft'){stop();if(step>0){step--;render()}}
+  else if(e.key===' '){e.preventDefault();$('pl').click()}
+});
+load($('pr').value);
+}
+</script>
+</body>
+</html>
